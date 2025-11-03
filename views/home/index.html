@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat com IA</title>
+    <link rel="stylesheet" href="css/style.css">
+    
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="icon"></div>
+            <div>Chat com IA</div>
+            <div class="subtitle"><span>UBC</span></div>
+            <a href="../public/index.php?url=Historico&action=index" class="history-link-top">📜 Histórico</a>
+        </div>
+        <div class="chat-options">
+            <button>U</button>
+            <button>B</button>
+            <button>C</button>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input">
+            <input type="text" id="userInput" placeholder="Digite sua mensagem...">
+            <button onclick="enviarMensagem()"></button>
+        </div>
+        <div class="history-link">
+            <a href="../public/index.php?url=Historico&action=index">📜 Ver histórico completo</a>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+
+        async function enviarMensagem() {
+            const mensagem = userInput.value.trim();
+            if (!mensagem) return;
+
+            adicionarMensagem(mensagem, 'user');
+            userInput.value = '';
+
+            try {
+                const resposta = await fetch('../public/api/chat.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mensagem })
+                });
+
+                const text = await resposta.text();
+                console.log("Resposta crua da API:", text);
+
+                try {
+                    const data = JSON.parse(text);
+                    adicionarMensagem(data.resposta, 'ai');
+                } catch (e) {
+                    console.error("Erro no JSON:", e);
+                }
+
+            } catch (error) {
+                console.error('Erro ao conectar com API:', error);
+                adicionarMensagem('Erro ao conectar com a API.', 'ai');
+            }
+        }
+
+        function adicionarMensagem(texto, tipo) {
+            const div = document.createElement('div');
+            div.classList.add('message', tipo === 'user' ? 'user-message' : 'ai-message');
+            div.textContent = texto;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        userInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') enviarMensagem();
+        });
+    </script>
+</body>
+</html>
